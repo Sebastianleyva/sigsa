@@ -49,7 +49,7 @@ export default function InformesComision() {
         <div className="comisiones-operacion-heading">
           <span className="comisiones-operacion-eyebrow">INFORMES · SIGSA</span>
           <h1>Informe de comisión</h1>
-          <p>Consulta las comisiones en las que participas y elabora el informe de cada una.</p>
+          <p>Consulta las comisiones en las que participas y registra tu informe personal de cada una.</p>
         </div>
 
         {loading && <p className="comisiones-operacion-state" role="status">Cargando comisiones...</p>}
@@ -93,11 +93,17 @@ export default function InformesComision() {
                     </ul>
                   )}
                 </div>
+                <p className="comisiones-operacion-informes-progreso">
+                  {comision.id_informe_propio !== null
+                    ? 'Ya registraste tu informe. '
+                    : 'Tu informe está pendiente. '}
+                  Informes entregados: {comision.informes_registrados} de {comision.total_comisionados}
+                </p>
                 <button
                   type="button"
                   onClick={() => navigate(`/comisiones/informes/${comision.id_comision}`)}
                 >
-                  Informe de comisión
+                  {comision.id_informe_propio !== null ? 'Ver mi informe' : 'Registrar mi informe'}
                 </button>
               </article>
             ))}

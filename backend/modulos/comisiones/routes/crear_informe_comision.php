@@ -33,7 +33,9 @@ try {
     $informe = crear_informe_comision($pdo, $input, $id_personal);
     http_response_code(201);
     echo json_encode([
-        'mensaje' => 'Informe registrado y comisión finalizada correctamente',
+        'mensaje' => $informe['informes_pendientes'] === 0
+            ? 'Informe registrado y comisión finalizada correctamente'
+            : 'Informe registrado correctamente',
         'informe' => $informe,
     ]);
 } catch (InvalidArgumentException $e) {

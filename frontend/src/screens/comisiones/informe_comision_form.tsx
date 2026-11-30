@@ -41,6 +41,7 @@ export default function InformeComisionForm() {
   const [idInforme, setIdInforme] = useState<number | null>(null)
   const [generandoPdf, setGenerandoPdf] = useState(false)
   const [errorPdf, setErrorPdf] = useState('')
+  const [mensajeExito, setMensajeExito] = useState('')
   const completado = idInforme !== null
   const [form, setForm] = useState<Record<CampoInforme, string>>({
     objetivo_comision: '',
@@ -56,7 +57,12 @@ export default function InformeComisionForm() {
       .then((resultado) => {
         if (!active) return
         if (resultado.informe_registrado) {
-          setError('Ya registraste el informe de esta comisión.')
+          if (resultado.id_informe_comision !== null) {
+            setMensajeExito('Ya registraste tu informe de esta comisión.')
+            setIdInforme(resultado.id_informe_comision)
+          } else {
+            setError('Ya registraste tu informe de esta comisión.')
+          }
           return
         }
         if (!resultado.puede_registrar) {
@@ -99,6 +105,11 @@ export default function InformeComisionForm() {
         contribucion: form.contribucion.trim(),
         conclusion: form.conclusion.trim(),
       })
+      setMensajeExito(informe.informes_pendientes === 0
+        ? 'Informe registrado. Todos los comisionados entregaron su informe y la comisión quedó finalizada.'
+        : `Informe registrado. ${informe.informes_pendientes === 1
+          ? 'Falta 1 comisionado'
+          : `Faltan ${informe.informes_pendientes} comisionados`} por entregar su informe para finalizar la comisión.`)
       setIdInforme(informe.id_informe_comision)
     } catch (submitError) {
       setError(submitError instanceof Error
@@ -157,7 +168,7 @@ export default function InformeComisionForm() {
         {completado && (
           <>
             <div className="comisiones-operacion-state success" role="status">
-              <span>Informe registrado y comisión finalizada correctamente.</span>
+              <span>{mensajeExito}</span>
               <div className="viaticos-solicitud-success-actions">
                 <button type="button" onClick={() => void guardarPdf()} disabled={generandoPdf}>
                   {generandoPdf ? 'Generando...' : 'Guardar PDF'}
@@ -218,7 +229,10 @@ export default function InformeComisionForm() {
             </section>
 
             <div className="comisiones-operacion-actions">
-              <span>Al guardar el informe, la comisión quedará finalizada.</span>
+              <span>
+                Este informe es personal. La comisión quedará finalizada cuando todos los
+                comisionados hayan registrado el suyo.
+              </span>
               <button type="submit" disabled={saving}>
                 {saving ? 'Guardando...' : 'Guardar'}
               </button>

@@ -419,6 +419,9 @@ export type ComisionParticipante = ComisionPendiente & {
   fecha_final: string | null
   area_nombre: string
   comisionados: PersonalComision[]
+  id_informe_propio: number | null
+  informes_registrados: number
+  total_comisionados: number
 }
 
 export async function consultarComisionesParticipante(): Promise<ComisionParticipante[]> {
@@ -439,6 +442,9 @@ export async function consultarComisionesParticipante(): Promise<ComisionPartici
         id_personal: Number(persona.id_personal),
         puesto: Number(persona.puesto),
       })),
+      id_informe_propio: comision.id_informe_propio == null ? null : Number(comision.id_informe_propio),
+      informes_registrados: Number(comision.informes_registrados ?? 0),
+      total_comisionados: Number(comision.total_comisionados ?? 0),
     }))
   } catch (error) {
     throw obtenerError(error, 'No fue posible consultar tus comisiones.')
@@ -702,6 +708,7 @@ export type DatosInformeComision = {
   rfc: string
   area_nombre: string
   informe_registrado: boolean
+  id_informe_comision: number | null
   puede_registrar: boolean
 }
 
@@ -718,7 +725,8 @@ export type ResultadoInformeComision = {
   id_informe_comision: number
   id_comision: number
   id_personal: number
-  estado_comision: 'FINALIZADA'
+  estado_comision: string
+  informes_pendientes: number
 }
 
 export async function consultarDatosInformeComision(id_comision: number): Promise<DatosInformeComision> {
@@ -734,6 +742,9 @@ export async function consultarDatosInformeComision(id_comision: number): Promis
       ...response.data.datos,
       id_comision: Number(response.data.datos.id_comision),
       informe_registrado: Boolean(response.data.datos.informe_registrado),
+      id_informe_comision: response.data.datos.id_informe_comision == null
+        ? null
+        : Number(response.data.datos.id_informe_comision),
       puede_registrar: Boolean(response.data.datos.puede_registrar),
     }
   } catch (error) {
@@ -758,6 +769,7 @@ export async function crearInformeComision(
       id_informe_comision: idInforme,
       id_comision: Number(response.data.informe.id_comision),
       id_personal: Number(response.data.informe.id_personal),
+      informes_pendientes: Number(response.data.informe.informes_pendientes ?? 0),
     }
   } catch (error) {
     throw obtenerError(error, 'No fue posible guardar el informe de comisión.')

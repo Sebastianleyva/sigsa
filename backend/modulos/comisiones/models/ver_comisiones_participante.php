@@ -6,7 +6,16 @@ function ver_comisiones_participante($pdo, int $id_personal): array {
                 c.tipo_comision, c.tipo_destino, c.id_area, c.estado,
                 a.nombre AS area_nombre, s.ubicacion AS lugar,
                 s.institucion_solicita, s.nombre_solicita, s.falla_reportada,
-                s.num_contacto, s.fecha_comision
+                s.num_contacto, s.fecha_comision,
+                (SELECT ic.id_informe_comision
+                 FROM informe_comision ic
+                 WHERE ic.id_comision = c.id_comision AND ic.id_personal = :id_personal_informe
+                 LIMIT 1) AS id_informe_propio,
+                (SELECT COUNT(DISTINCT ic.id_personal)
+                 FROM informe_comision ic
+                 INNER JOIN personal_comisionado pci
+                         ON pci.id_comision = ic.id_comision AND pci.id_personal = ic.id_personal
+                 WHERE ic.id_comision = c.id_comision) AS informes_registrados
          FROM comisiones c
          INNER JOIN areas a ON a.id_area = c.id_area
          INNER JOIN solicitudes s ON s.id_solicitud = c.id_solicitud
@@ -17,7 +26,10 @@ function ver_comisiones_participante($pdo, int $id_personal): array {
          )
          ORDER BY c.fecha_inicio IS NULL, c.fecha_inicio DESC, c.id_comision DESC"
     );
-    $consulta_comisiones->execute(['id_personal' => $id_personal]);
+    $consulta_comisiones->execute([
+        'id_personal' => $id_personal,
+        'id_personal_informe' => $id_personal,
+    ]);
     $comisiones = $consulta_comisiones->fetchAll(PDO::FETCH_ASSOC);
     if (count($comisiones) === 0) {
         return [];
@@ -52,6 +64,11 @@ function ver_comisiones_participante($pdo, int $id_personal): array {
 
     foreach ($comisiones as &$comision) {
         $comision['comisionados'] = $personal_por_comision[$comision['id_comision']] ?? [];
+        $comision['id_informe_propio'] = $comision['id_informe_propio'] !== null
+            ? (int) $comision['id_informe_propio']
+            : null;
+        $comision['informes_registrados'] = (int) $comision['informes_registrados'];
+        $comision['total_comisionados'] = count(array_unique(array_column($comision['comisionados'], 'id_personal')));
     }
     unset($comision);
 

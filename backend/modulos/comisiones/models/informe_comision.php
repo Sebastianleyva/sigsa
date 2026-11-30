@@ -12,6 +12,24 @@ const INFORME_COMISION_CAMPOS = [
 
 const INFORME_COMISION_ESTADOS_PERMITIDOS = ['EN CURSO', 'FINALIZADA'];
 
+/**
+ * Cuenta los comisionados de la comisión que todavía no registran su informe.
+ */
+function contar_informes_pendientes($pdo, int $id_comision): int {
+    $consulta = $pdo->prepare(
+        'SELECT COUNT(DISTINCT pc.id_personal)
+         FROM personal_comisionado pc
+         WHERE pc.id_comision = :id_comision
+           AND NOT EXISTS (
+               SELECT 1 FROM informe_comision ic
+               WHERE ic.id_comision = pc.id_comision
+                 AND ic.id_personal = pc.id_personal
+           )'
+    );
+    $consulta->execute(['id_comision' => $id_comision]);
+    return (int) $consulta->fetchColumn();
+}
+
 function ver_datos_informe_comision($pdo, int $id_comision, int $id_personal): array {
     $consulta = $pdo->prepare(
         "SELECT c.id_comision, c.estado, c.fecha_inicio, c.fecha_final,
@@ -34,10 +52,12 @@ function ver_datos_informe_comision($pdo, int $id_comision, int $id_personal): a
     }
 
     $existente = $pdo->prepare(
-        'SELECT 1 FROM informe_comision
-         WHERE id_comision = :id_comision AND id_personal = :id_personal'
+        'SELECT id_informe_comision FROM informe_comision
+         WHERE id_comision = :id_comision AND id_personal = :id_personal
+         LIMIT 1'
     );
     $existente->execute(['id_comision' => $id_comision, 'id_personal' => $id_personal]);
+    $id_informe = $existente->fetchColumn();
 
     return [
         'id_comision' => (int) $datos['id_comision'],
@@ -49,7 +69,8 @@ function ver_datos_informe_comision($pdo, int $id_comision, int $id_personal): a
         'nombre_completo' => trim($datos['nombre'] . ' ' . $datos['apellido_p'] . ' ' . $datos['apellido_m']),
         'rfc' => $datos['rfc'],
         'area_nombre' => $datos['area_nombre'] ?? 'Sin área',
-        'informe_registrado' => (bool) $existente->fetchColumn(),
+        'informe_registrado' => $id_informe !== false,
+        'id_informe_comision' => $id_informe !== false ? (int) $id_informe : null,
         'puede_registrar' => in_array(
             strtoupper(trim($datos['estado'])),
             INFORME_COMISION_ESTADOS_PERMITIDOS,
@@ -106,7 +127,7 @@ function crear_informe_comision($pdo, array $input, int $id_personal): array {
         );
         $existente->execute(['id_comision' => $id_comision, 'id_personal' => $id_personal]);
         if ($existente->fetchColumn()) {
-            throw new DomainException('Ya registraste el informe de esta comisión');
+            throw new DomainException('Ya registraste tu informe de esta comisión');
         }
 
         $insertar = $pdo->prepare(
@@ -123,7 +144,11 @@ function crear_informe_comision($pdo, array $input, int $id_personal): array {
         ]));
         $id_informe = (int) $pdo->lastInsertId();
 
-        if ($estado !== 'FINALIZADA') {
+        // Cada comisionado entrega su propio informe; la comisión se finaliza
+        // hasta que todos los comisionados registraron el suyo.
+        $informes_pendientes = contar_informes_pendientes($pdo, (int) $id_comision);
+
+        if ($estado !== 'FINALIZADA' && $informes_pendientes === 0) {
             $actualizar_comision = $pdo->prepare(
                 "UPDATE comisiones SET estado = 'FINALIZADA' WHERE id_comision = :id_comision"
             );
@@ -134,6 +159,7 @@ function crear_informe_comision($pdo, array $input, int $id_personal): array {
 
             // Solo se libera a quien ya no participe en otra comisión en curso
             sincronizar_bandera_comisionado($pdo, (int) $id_comision);
+            $estado = 'FINALIZADA';
         }
 
         $pdo->commit();
@@ -141,7 +167,8 @@ function crear_informe_comision($pdo, array $input, int $id_personal): array {
             'id_informe_comision' => $id_informe,
             'id_comision' => $id_comision,
             'id_personal' => $id_personal,
-            'estado_comision' => 'FINALIZADA',
+            'estado_comision' => $estado,
+            'informes_pendientes' => $informes_pendientes,
         ];
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
