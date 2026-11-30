@@ -30,14 +30,18 @@ function actualizar_fecha_calendario($pdo, $input){
     }
 
     $query = $pdo->prepare(
-        "SELECT id_servicio, fecha_destinada, estado
-        FROM calendario
-        WHERE id_calendario = :id_calendario"
+        "SELECT c.id_servicio, c.fecha_destinada, c.estado, s.activo
+        FROM calendario c
+        INNER JOIN servicios s ON s.id_servicio = c.id_servicio
+        WHERE c.id_calendario = :id_calendario"
     );
     $query->execute([':id_calendario' => $id_calendario]);
     $evento = $query->fetch(PDO::FETCH_ASSOC);
     if (!$evento) {
         throw new OutOfBoundsException('La fecha de mantenimiento no existe');
+    }
+    if ((int) $evento['activo'] !== 1) {
+        throw new DomainException('No se puede reprogramar un mantenimiento de un servicio inactivo');
     }
     if (strtoupper($evento['estado']) !== 'PENDIENTE') {
         throw new DomainException('Solo se pueden reprogramar mantenimientos pendientes');

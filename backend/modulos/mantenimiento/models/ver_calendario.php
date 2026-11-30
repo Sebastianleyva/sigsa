@@ -35,7 +35,8 @@ function ver_calendario_mes($pdo, $anio_input, $mes_input){
             s.periodicidad
         FROM calendario c
         INNER JOIN servicios s ON s.id_servicio = c.id_servicio
-        WHERE c.fecha_destinada >= :fecha_inicio
+        WHERE s.activo = 1
+            AND c.fecha_destinada >= :fecha_inicio
             AND c.fecha_destinada < :fecha_fin
         ORDER BY c.fecha_destinada ASC, c.id_calendario ASC"
     );
