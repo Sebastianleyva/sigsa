@@ -127,7 +127,7 @@ try {
 
     // strtr reemplaza en una sola pasada: los valores insertados no se vuelven a interpretar
     $html = strtr($plantilla, [
-        '{{estilos}}' => $estilos,
+        '/*{{estilos}}*/' => $estilos,
         '{{id_requisicion}}' => $escape($id_requisicion),
         '{{dia}}' => $escape($dia),
         '{{mes}}' => $escape($mes),

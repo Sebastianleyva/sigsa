@@ -89,7 +89,7 @@ try {
 
     // strtr reemplaza en una sola pasada: los valores insertados no se vuelven a interpretar
     $html = strtr($plantilla, [
-        '{{estilos}}' => $estilos,
+        '/*{{estilos}}*/' => $estilos,
         '{{n_reporte}}' => $escape($orden['n_reporte']),
         '{{fecha}}' => $escape($fecha_texto),
         '{{responsable_institucion}}' => $campoTexto('responsable_institucion'),

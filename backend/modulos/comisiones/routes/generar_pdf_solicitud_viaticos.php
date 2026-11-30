@@ -106,11 +106,49 @@ try {
         $fecha = DateTime::createFromFormat('!Y-m-d', (string) $valor);
         return $fecha ? $fecha->format('d/m/Y') : (string) $valor;
     };
+    $meses = [
+        1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    ];
+    $crear_fecha = static function ($valor): ?DateTimeImmutable {
+        if (!$valor) return null;
+        $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', substr((string) $valor, 0, 10));
+        return $fecha ?: null;
+    };
+    // Ej.: "15 de enero de 2026", "Del 15 al 18 de enero de 2026",
+    // "Del 30 de enero al 2 de febrero de 2026"
+    $periodo_escrito = static function ($inicio_valor, $fin_valor) use ($crear_fecha, $meses): string {
+        $inicio = $crear_fecha($inicio_valor);
+        $fin = $crear_fecha($fin_valor) ?? $inicio;
+        if ($inicio === null) {
+            return (string) ($inicio_valor ?? '');
+        }
+        if ($fin < $inicio) {
+            [$inicio, $fin] = [$fin, $inicio];
+        }
+
+        $dia = static fn (DateTimeImmutable $f): string => $f->format('j');
+        $mes = static fn (DateTimeImmutable $f): string => $meses[(int) $f->format('n')];
+        $anio = static fn (DateTimeImmutable $f): string => $f->format('Y');
+
+        if ($inicio == $fin) {
+            return $dia($inicio) . ' de ' . $mes($inicio) . ' de ' . $anio($inicio);
+        }
+        if ($anio($inicio) !== $anio($fin)) {
+            return 'Del ' . $dia($inicio) . ' de ' . $mes($inicio) . ' de ' . $anio($inicio)
+                . ' al ' . $dia($fin) . ' de ' . $mes($fin) . ' de ' . $anio($fin);
+        }
+        if ($mes($inicio) !== $mes($fin)) {
+            return 'Del ' . $dia($inicio) . ' de ' . $mes($inicio)
+                . ' al ' . $dia($fin) . ' de ' . $mes($fin) . ' de ' . $anio($fin);
+        }
+        return 'Del ' . $dia($inicio) . ' al ' . $dia($fin) . ' de ' . $mes($fin) . ' de ' . $anio($fin);
+    };
     $periodo_comision = $solicitud['tipo_comision'] === 'FORANEA'
         && !empty($solicitud['fecha_inicio'])
         && !empty($solicitud['fecha_final'])
-        ? 'Del ' . $fecha($solicitud['fecha_inicio']) . ' al ' . $fecha($solicitud['fecha_final'])
-        : $fecha($solicitud['fecha_comision']);
+        ? $periodo_escrito($solicitud['fecha_inicio'], $solicitud['fecha_final'])
+        : $periodo_escrito($solicitud['fecha_comision'], null);
     $dinero = static fn ($valor): string => '$' . number_format((float) ($valor ?? 0), 2, '.', ',');
     $total = array_sum(array_map(static fn (array $renglon): float => (float) $renglon['importe'], $renglones));
 
@@ -170,7 +208,7 @@ try {
 
     // strtr reemplaza en una sola pasada: los valores insertados no se vuelven a interpretar
     $html = strtr($plantilla, [
-        '{{estilos}}' => $estilos,
+        '/*{{estilos}}*/' => $estilos,
         '{{id_solicitud_viaticos}}' => $escape($solicitud['id_solicitud_viaticos']),
         '{{numero_comision_foranea}}' => $escape($solicitud['numero_comision_foranea']),
         '{{anio}}' => $escape(substr((string) $solicitud['anio_comision'], -2)),
