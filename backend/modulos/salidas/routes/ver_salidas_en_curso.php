@@ -4,12 +4,13 @@ header('Content-Type: application/json');
 
 require_once '../../../includes/auth.php';
 require_once '../../../includes/conexion.php';
+require_once '../../../includes/jerarquia_salidas.php';
 
 switch($_SERVER['REQUEST_METHOD']){
     case 'GET':
-        validar_jwt_requerido();
+        $usuario = validar_jwt_requerido();
         validar_csrf_requerido();
-        requerir_rol([1, 2, 3]);
+        requerir_acceso_salidas_en_curso($pdo, $usuario);
         ver_salidas_en_curso($pdo);
         break;
     default:

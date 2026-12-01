@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 26, 2026 at 02:17 AM
+-- Generation Time: Dec 01, 2026 at 04:20 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -174,7 +174,8 @@ CREATE TABLE `personal` (
   `id_jefe` bigint(20) DEFAULT NULL COMMENT 'identificador del personal que está a cargo del personal registrado',
   `activo` char(1) NOT NULL COMMENT 'estado en el que se encuentra el personal (1=activo, 0=inactivo)',
   `contrasena` varchar(255) NOT NULL COMMENT 'contraseña del personal para ingresar al sistema',
-  `comisionado` tinyint(1) DEFAULT NULL
+  `comisionado` tinyint(1) DEFAULT NULL,
+  `permiso_recepcion` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'permite ver y cerrar las salidas en curso de toda la dirección (1=si, 0=no)'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -280,7 +281,8 @@ CREATE TABLE `salidas` (
   `adeudo_tiempo` time DEFAULT NULL COMMENT 'en caso de que el personal haya cerrado su salida después de la hora estimada, este campo guarda el tiempo de diferencia que hubo',
   `justificante_entregado` tinyint(1) DEFAULT NULL COMMENT 'guarda la información sobre si se entregó el justificante o no en caso de ser necesario (1=si, 0=no)',
   `fecha_justificante_entregado` datetime DEFAULT NULL COMMENT 'fecha en la que se entregó el justificante en caso de que haya sido solicitado',
-  `fecha_llegada` date DEFAULT NULL COMMENT 'fecha que registra cuando se cerro por completo la salida en caso de que haya habido complicaciones con el justificante'
+  `fecha_llegada` date DEFAULT NULL COMMENT 'fecha que registra cuando se cerro por completo la salida en caso de que haya habido complicaciones con el justificante',
+  `id_cierra` bigint(20) DEFAULT NULL COMMENT 'identificador del personal que cerró la salida (jefe o recepción)'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -325,9 +327,11 @@ CREATE TABLE `solicitudes` (
 CREATE TABLE `solicitudes_de_viaticos` (
   `id_solicitud_viaticos` bigint(20) NOT NULL,
   `fecha` date NOT NULL,
+  `clave_cobro` varchar(15) NOT NULL,
   `puesto` varchar(50) NOT NULL,
   `contacto_emergencia_nombre` varchar(150) DEFAULT NULL,
   `contacto_emergencia_numero` varchar(10) DEFAULT NULL,
+  `programa` varchar(10) NOT NULL,
   `id_personal_comisionado` bigint(20) NOT NULL,
   `id_personal_registra` bigint(20) NOT NULL,
   `financiamiento` varchar(10) NOT NULL,
@@ -523,7 +527,8 @@ ALTER TABLE `salidas`
   ADD PRIMARY KEY (`id_salida`),
   ADD KEY `id_personal` (`id_personal`),
   ADD KEY `id_autoriza` (`id_autoriza`),
-  ADD KEY `id_personal_2` (`id_personal`);
+  ADD KEY `id_personal_2` (`id_personal`),
+  ADD KEY `fk_id_cierra` (`id_cierra`);
 
 --
 -- Indexes for table `servicios`
@@ -798,7 +803,8 @@ ALTER TABLE `requisiciones_detalle`
 --
 ALTER TABLE `salidas`
   ADD CONSTRAINT `salidas_ibfk_1` FOREIGN KEY (`id_personal`) REFERENCES `personal` (`id_personal`),
-  ADD CONSTRAINT `salidas_ibfk_2` FOREIGN KEY (`id_autoriza`) REFERENCES `personal` (`id_personal`);
+  ADD CONSTRAINT `salidas_ibfk_2` FOREIGN KEY (`id_autoriza`) REFERENCES `personal` (`id_personal`),
+  ADD CONSTRAINT `salidas_ibfk_3` FOREIGN KEY (`id_cierra`) REFERENCES `personal` (`id_personal`);
 
 --
 -- Constraints for table `solicitudes_de_viaticos`

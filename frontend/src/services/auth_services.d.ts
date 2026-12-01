@@ -11,6 +11,7 @@ export type RegisterUserData = {
   area: number | null
   id_jefe: number | null
   contrasena: string
+  permiso_recepcion: boolean
 }
 
 export type RegisterResponse = {
@@ -131,6 +132,7 @@ export type Usuario = {
   area: number | null
   area_nombre?: string | null
   id_jefe: number | null
+  permiso_recepcion?: boolean
 }
 
 export type VerSalidasEnCursoResponse = {
@@ -219,6 +221,10 @@ export type VerHistorialSalida = {
   autorizante_nombre: string | null
   autorizante_apellido_p: string | null
   autorizante_apellido_m: string | null
+  cierra_nombre: string | null
+  cierra_apellido_p: string | null
+  cierra_apellido_m: string | null
+  cierra_recepcion: number | null
 }
 
 export type VerHistorialResponse = {

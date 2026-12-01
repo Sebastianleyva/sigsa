@@ -51,11 +51,16 @@ function ver_historial($pdo){
         ar.nombre AS area_nombre,
         a.nombre AS autorizante_nombre,
         a.apellido_p AS autorizante_apellido_p,
-        a.apellido_m AS autorizante_apellido_m
+        a.apellido_m AS autorizante_apellido_m,
+        c.nombre AS cierra_nombre,
+        c.apellido_p AS cierra_apellido_p,
+        c.apellido_m AS cierra_apellido_m,
+        c.permiso_recepcion AS cierra_recepcion
         FROM salidas s
         JOIN personal p ON s.id_personal = p.id_personal
         LEFT JOIN areas ar ON p.area = ar.id_area
         LEFT JOIN personal a ON s.id_autoriza = a.id_personal
+        LEFT JOIN personal c ON s.id_cierra = c.id_personal
         WHERE s.estado = :estado
         AND MONTH(s.fecha) = :mes
         AND YEAR(s.fecha) = :anio

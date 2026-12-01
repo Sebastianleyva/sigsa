@@ -70,3 +70,36 @@ function exigir_autorizacion_salida(
         exit;
     }
 }
+
+/**
+ * Indica si el personal activo tiene el permiso de recepción
+ * (ver y cerrar las salidas en curso de toda la dirección).
+ */
+function tiene_permiso_recepcion(PDO $pdo, int $id_personal): bool
+{
+    $consulta = $pdo->prepare(
+        "SELECT permiso_recepcion FROM personal
+         WHERE id_personal = :id_personal AND activo = '1'"
+    );
+    $consulta->execute(['id_personal' => $id_personal]);
+    return (int) $consulta->fetchColumn() === 1;
+}
+
+/**
+ * Permite el acceso a las salidas en curso a los mandos (director, subdirector, jefe)
+ * y al personal con permiso de recepción. Devuelve el id del usuario autenticado.
+ */
+function requerir_acceso_salidas_en_curso(PDO $pdo, array $usuario): int
+{
+    $id_personal = filter_var($usuario['sub'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $puesto = (int) ($_SESSION['puesto'] ?? 0);
+
+    if ($id_personal === false
+        || (!in_array($puesto, [1, 2, 3], true) && !tiene_permiso_recepcion($pdo, $id_personal))) {
+        http_response_code(403);
+        echo json_encode(['ERROR' => 'No tienes permisos para realizar esta acción']);
+        exit;
+    }
+
+    return $id_personal;
+}

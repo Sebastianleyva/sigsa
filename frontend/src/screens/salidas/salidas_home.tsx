@@ -64,9 +64,12 @@ export default function SalidasHome() {
 
   const esMando = [1, 2, 3].includes(Number(usuario?.puesto ?? 0));
   const esArea6 = Number(usuario?.area ?? 0) === 6;
-  // El área 6 solo tiene acceso al historial general, no a autorizar ni dar seguimiento.
+  const esRecepcion = usuario?.permiso_recepcion === true;
+  // El área 6 solo tiene acceso al historial general; recepción solo da seguimiento a las salidas en curso.
   const opcionesAdministrativasVisibles = opcionesAdministrativas.filter((opcion) => (
-    esMando || (esArea6 && opcion.path === '/salidas/historial-general')
+    esMando
+    || (esArea6 && opcion.path === '/salidas/historial-general')
+    || (esRecepcion && opcion.path === '/salidas/en-curso')
   ));
   const puedeVerFuncionesAdministrativas = opcionesAdministrativasVisibles.length > 0;
 

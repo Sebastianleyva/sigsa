@@ -89,6 +89,16 @@ function register($pdo, $input): void
     }
     $cisco = $cisco === '' ? null : $cisco;
 
+    $permiso_recepcion_raw = $input['permiso_recepcion'] ?? false;
+    if (!is_bool($permiso_recepcion_raw)) {
+        registration_error($pdo, 400, "El permiso de recepción no es válido");
+    }
+    // Solo el director o un subdirector pueden otorgar el permiso de recepción.
+    if ($permiso_recepcion_raw && !in_array((int) ($_SESSION['puesto'] ?? 0), [1, 2], true)) {
+        registration_error($pdo, 403, "Solo el director o un subdirector pueden otorgar el permiso de recepción");
+    }
+    $permiso_recepcion = $permiso_recepcion_raw ? 1 : 0;
+
     if (!filter_var(trim($input['correo']), FILTER_VALIDATE_EMAIL)) {
         registration_error($pdo, 400, "El correo electrónico no es válido");
     }
@@ -225,9 +235,9 @@ function register($pdo, $input): void
 
         $query = $pdo->prepare(
             "INSERT INTO personal
-             (rfc, curp, nombre, apellido_p, apellido_m, correo, telefono, cisco, puesto, area, id_jefe, activo, contrasena)
+             (rfc, curp, nombre, apellido_p, apellido_m, correo, telefono, cisco, puesto, area, id_jefe, activo, contrasena, permiso_recepcion)
              VALUES
-             (:rfc, :curp, :nombre, :apellido_p, :apellido_m, :correo, :telefono, :cisco, :puesto, :area, :id_jefe, '1', :contrasena)"
+             (:rfc, :curp, :nombre, :apellido_p, :apellido_m, :correo, :telefono, :cisco, :puesto, :area, :id_jefe, '1', :contrasena, :permiso_recepcion)"
         );
         $query->execute([
             'rfc' => trim($input['rfc']),
@@ -241,7 +251,8 @@ function register($pdo, $input): void
             'puesto' => $puesto,
             'area' => $area,
             'id_jefe' => $id_jefe,
-            'contrasena' => password_hash($input['contrasena'], PASSWORD_BCRYPT)
+            'contrasena' => password_hash($input['contrasena'], PASSWORD_BCRYPT),
+            'permiso_recepcion' => $permiso_recepcion
         ]);
         $nuevo_id = $pdo->lastInsertId();
         $pdo->commit();

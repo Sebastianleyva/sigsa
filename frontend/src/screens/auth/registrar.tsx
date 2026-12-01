@@ -49,6 +49,9 @@ function RegistrarScreen() {
     const [opciones, setOpciones] = useState<OpcionesRegistroResponse | null>(null)
     const [loadingOptions, setLoadingOptions] = useState(true)
     const [puestoError, setPuestoError] = useState<string | null>(null)
+    const [permisoRecepcion, setPermisoRecepcion] = useState(false)
+    // Solo el director y los subdirectores pueden otorgar el permiso de recepción.
+    const puedeOtorgarRecepcion = [1, 2].includes(Number(authService.getUsuarioActual()?.puesto ?? 0))
 
     useEffect(() => {
         let mounted = true
@@ -211,11 +214,13 @@ function RegistrarScreen() {
                 area: puestoSeleccionado === 1 ? null : Number(form.area),
                 id_jefe: puestoSeleccionado === 1 ? null : Number(form.id_jefe),
                 contrasena: form.contrasena,
+                permiso_recepcion: puedeOtorgarRecepcion && permisoRecepcion,
             })
 
             setNotice({ kind: 'success', text: result.message ?? 'Usuario registrado con éxito.' })
             setForm({ ...initialForm })
             setPuestoError(null)
+            setPermisoRecepcion(false)
             try {
                 setOpciones(await authService.ObtenerOpcionesRegistro())
             } catch (error) {
@@ -506,6 +511,25 @@ function RegistrarScreen() {
                                     required
                                 />
                             </div>
+
+                            {puedeOtorgarRecepcion && (
+                                <label className="registro-permiso registro-field-wide" htmlFor="registro-permiso-recepcion">
+                                    <input
+                                        id="registro-permiso-recepcion"
+                                        name="permiso_recepcion"
+                                        type="checkbox"
+                                        checked={permisoRecepcion}
+                                        onChange={(event) => setPermisoRecepcion(event.target.checked)}
+                                    />
+                                    <span>
+                                        <strong>Permiso de recepción</strong>
+                                        <small>
+                                            Podrá ver las salidas en curso de toda la dirección y cerrarlas,
+                                            excepto las propias. No podrá aceptar ni rechazar solicitudes.
+                                        </small>
+                                    </span>
+                                </label>
+                            )}
                         </div>
 
                         {notice && (

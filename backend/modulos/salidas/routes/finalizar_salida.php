@@ -10,7 +10,7 @@ switch($_SERVER['REQUEST_METHOD']){
     case 'PATCH':
         $usuario = validar_jwt_requerido();
         validar_csrf_requerido();
-        requerir_rol([1,2,3]);
+        requerir_acceso_salidas_en_curso($pdo, $usuario);
         $input = json_decode(file_get_contents('php://input'), true);
         $input = is_array($input) ? $input : [];
         finalizar_salida($pdo,$input,$usuario);
@@ -43,7 +43,12 @@ function finalizar_salida($pdo,$input,$usuario){
     }
 
     $salida_autorizable = obtener_salida_para_autorizacion($pdo, $id_salida);
-    exigir_autorizacion_salida($pdo, $salida_autorizable, $id_autorizante, true);
+    // Recepción puede cerrar las salidas de cualquier persona de la dirección, excepto las propias.
+    $cierra_recepcion = (int) $salida_autorizable['id_solicitante'] !== $id_autorizante
+        && tiene_permiso_recepcion($pdo, $id_autorizante);
+    if (!$cierra_recepcion) {
+        exigir_autorizacion_salida($pdo, $salida_autorizable, $id_autorizante, true);
+    }
 
     $validar_estado = $pdo->prepare(
         'SELECT estado, fecha, hora_salida, hora_estimada, hora_llegada,
@@ -121,11 +126,13 @@ function finalizar_salida($pdo,$input,$usuario){
          SET estado = :nuevo_estado, hora_llegada = :hora_llegada,
              fecha_llegada = :fecha_llegada, adeudo_tiempo = :adeudo_tiempo,
              justificante_entregado = :justificante_entregado,
-             fecha_justificante_entregado = :fecha_justificante_entregado
+             fecha_justificante_entregado = :fecha_justificante_entregado,
+             id_cierra = :id_cierra
          WHERE id_salida = :id_salida'
     );
     $query->execute([
         'id_salida' => $id_salida,
+        'id_cierra' => $id_autorizante,
         'nuevo_estado' => $nuevo_estado,
         'hora_llegada' => $hora_llegada,
         'fecha_llegada' => $fecha_llegada,

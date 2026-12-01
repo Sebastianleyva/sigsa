@@ -37,6 +37,12 @@ function estadoJustificante(
   return 'Entregado';
 }
 
+function nombreCierre(salida: VerHistorialSalida) {
+  if (!salida.cierra_nombre) return 'No registrado'
+  const nombre = `${salida.cierra_nombre} ${salida.cierra_apellido_p ?? ''} ${salida.cierra_apellido_m ?? ''}`.trim()
+  return Number(salida.cierra_recepcion) === 1 ? `${nombre} (recepción)` : nombre
+}
+
 function descargarExcel(salidas: VerHistorialSalida[], mesConsulta: Date) {
   const filas = salidas.map((salida) => ({
     'No.': `#${String(salida.id_salida).padStart(3, '0')}`,
@@ -47,6 +53,7 @@ function descargarExcel(salidas: VerHistorialSalida[], mesConsulta: Date) {
     Autorizó: salida.autorizante_nombre
       ? `${salida.autorizante_nombre} ${salida.autorizante_apellido_p ?? ''} ${salida.autorizante_apellido_m ?? ''}`.trim()
       : 'No registrado',
+    'Cerró': nombreCierre(salida),
     Fecha: formatearFecha(salida.fecha),
     'Hora de salida': formatearHora(salida.hora_salida),
     'Hora de regreso': formatearHora(salida.hora_llegada),
@@ -250,6 +257,10 @@ export default function VerHistorial() {
                           ? `${salida.autorizante_nombre} ${salida.autorizante_apellido_p ?? ''} ${salida.autorizante_apellido_m ?? ''}`.trim()
                           : 'No registrado'}
                       </p>
+                    </div>
+                    <div className="historial-field">
+                      <span className="historial-label">Cerró</span>
+                      <p>{nombreCierre(salida)}</p>
                     </div>
                     <div className="historial-meta-grid">
                       <div className="historial-field">

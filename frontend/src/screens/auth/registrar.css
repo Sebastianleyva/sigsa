@@ -186,6 +186,48 @@
   line-height: 1.5;
 }
 
+.registro-permiso {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--registro-line);
+  border-radius: 3px;
+  background: #f7faf8;
+  cursor: pointer;
+}
+
+.registro-permiso input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--registro-green);
+  cursor: pointer;
+}
+
+.registro-permiso span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.registro-permiso strong {
+  color: #334641;
+  font-size: 12px;
+}
+
+.registro-permiso small {
+  color: var(--registro-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.registro-permiso:has(input:checked) {
+  border-color: var(--registro-green);
+  background: #e8f2eb;
+}
+
 .registro-field-error {
   color: #b4432c;
   font-size: 11px;

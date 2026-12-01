@@ -91,7 +91,8 @@ function login($pdo, $input) {
             "correo"      => $_SESSION['correo'],
             "area"        => $_SESSION['area'],
             "area_nombre" => $_SESSION['area_nombre'],
-            "puesto"      => $_SESSION['puesto']
+            "puesto"      => $_SESSION['puesto'],
+            "permiso_recepcion" => (int) ($usuario['permiso_recepcion'] ?? 0) === 1
         ]
     ]);
 }
