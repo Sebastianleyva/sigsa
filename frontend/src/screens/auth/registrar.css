@@ -186,6 +186,17 @@
   line-height: 1.5;
 }
 
+.registro-field-error {
+  color: #b4432c;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.registro-field select[aria-invalid='true'] {
+  border-color: #b4432c;
+}
+
 .registro-field input,
 .registro-field select {
   width: 100%;

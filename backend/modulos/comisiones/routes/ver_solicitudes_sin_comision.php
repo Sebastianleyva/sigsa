@@ -45,7 +45,9 @@ try {
 
     $solicitudes = ver_solicitudes_sin_comision($pdo);
     $areas = $pdo->query(
-        'SELECT id_area, nombre FROM areas ORDER BY nombre'
+        "SELECT id_area, nombre FROM areas
+         WHERE (id_subdireccion IS NOT NULL OR UPPER(nombre) NOT LIKE 'SUBDIRECCION%')
+         ORDER BY nombre"
     )->fetchAll(PDO::FETCH_ASSOC);
 
     http_response_code(200);

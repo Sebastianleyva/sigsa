@@ -48,6 +48,7 @@ function RegistrarScreen() {
     const [passwordVisible, setPasswordVisible] = useState(false)
     const [opciones, setOpciones] = useState<OpcionesRegistroResponse | null>(null)
     const [loadingOptions, setLoadingOptions] = useState(true)
+    const [puestoError, setPuestoError] = useState<string | null>(null)
 
     useEffect(() => {
         let mounted = true
@@ -73,42 +74,93 @@ function RegistrarScreen() {
     }, [])
 
     const puestoSeleccionado = Number(form.puesto)
-    const areasDisponibles = opciones?.areas.filter((area) => {
-        if (puestoSeleccionado === 2) {
-            return area.id_subdireccion == null && area.nombre.toUpperCase().startsWith('SUBDIRECCION')
-        }
-        return (puestoSeleccionado === 3 || puestoSeleccionado === 4) && area.id_subdireccion != null
-    }) ?? []
+    const esSubdireccion = (area: { nombre: string, id_subdireccion: number | null }) => (
+        area.id_subdireccion == null && area.nombre.toUpperCase().startsWith('SUBDIRECCION')
+    )
+    const subdirecciones = opciones?.areas.filter(esSubdireccion) ?? []
+    const departamentos = opciones?.areas.filter((area) => !esSubdireccion(area)) ?? []
+    const personalActivo = opciones?.personal ?? []
 
-    const jefesDisponibles = opciones?.personal.filter((personal) => {
-        if (puestoSeleccionado === 2)         return Number(personal.puesto) === 1
+    const areaTieneTitular = (id_area: number | string, puesto: number) => personalActivo.some((personal) => (
+        Number(personal.puesto) === puesto && Number(personal.area) === Number(id_area)
+    ))
+    const departamentoTieneJefe = (id_area: number | string) => areaTieneTitular(id_area, 3)
+    const subdireccionOcupada = (id_area: number | string) => areaTieneTitular(id_area, 2)
+
+    const hayDirectorActivo = personalActivo.some((personal) => Number(personal.puesto) === 1)
+    const subdirectoresActivos = personalActivo.filter((personal) => Number(personal.puesto) === 2).length
+    const subdirectorBloqueado = subdirectoresActivos >= 2
+        || subdirecciones.every((area) => subdireccionOcupada(area.id_area))
+    const jefeBloqueado = departamentos.every((area) => departamentoTieneJefe(area.id_area))
+
+    // El select de área cambia según el puesto: subdirecciones libres para subdirector, departamentos para el resto.
+    const areasDisponibles = puestoSeleccionado === 2
+        ? subdirecciones.filter((area) => !subdireccionOcupada(area.id_area))
+        : puestoSeleccionado === 1 ? [] : departamentos
+
+    const jefesDisponibles = personalActivo.filter((personal) => {
+        if (puestoSeleccionado === 2) return Number(personal.puesto) === 1
         if (puestoSeleccionado === 3) {
-            const areaSeleccionada = opciones.areas.find((area) => Number(area.id_area) === Number(form.area))
-            return Number(personal.puesto) === 2 && Number(personal.area) === Number(areaSeleccionada?.id_subdireccion)
+            const areaSeleccionada = departamentos.find((area) => Number(area.id_area) === Number(form.area))
+            if (!areaSeleccionada) return false
+            // Departamento sin subdirección: depende directamente del director.
+            if (areaSeleccionada.id_subdireccion == null) return Number(personal.puesto) === 1
+            return Number(personal.puesto) === 2 && Number(personal.area) === Number(areaSeleccionada.id_subdireccion)
         }
         if (puestoSeleccionado === 4) {
             return Number(personal.puesto) === 3 && Number(personal.area) === Number(form.area)
         }
         return false
-    }) ?? []
+    })
 
-    const hayDirectorActivo = opciones?.personal.some((personal) => Number(personal.puesto) === 1) ?? false
-    const subdirectoresActivos = opciones?.personal.filter((personal) => Number(personal.puesto) === 2).length ?? 0
-    const subdireccionOcupada = opciones?.personal.some((personal) => (
-        Number(personal.puesto) === 2 && Number(personal.area) === Number(form.area)
-    )) ?? false
     const hayCupoDisponible = puestoSeleccionado === 1
         ? !hayDirectorActivo
         : puestoSeleccionado === 2
-            ? subdirectoresActivos < 2 && !subdireccionOcupada
-            : true
+            ? !subdirectorBloqueado && (!form.area || !subdireccionOcupada(form.area))
+            : puestoSeleccionado === 3
+                ? !form.area || !departamentoTieneJefe(form.area)
+                : true
+
+    function nombreArea(id_area: string) {
+        return opciones?.areas.find((area) => Number(area.id_area) === Number(id_area))?.nombre ?? 'El departamento'
+    }
 
     function updateField(field: keyof RegisterForm, value: string) {
-        setForm((current) => {
-            if (field === 'puesto') return { ...current, puesto: value, area: '', id_jefe: '' }
-            if (field === 'area') return { ...current, area: value, id_jefe: '' }
-            return { ...current, [field]: value }
-        })
+        if (field === 'puesto') {
+            const nuevoPuesto = Number(value)
+            let area = form.area
+            if (nuevoPuesto === 1) {
+                area = ''
+            } else if (area) {
+                const areaActual = opciones?.areas.find((item) => Number(item.id_area) === Number(area))
+                const areaEsSubdireccion = areaActual ? esSubdireccion(areaActual) : false
+                if ((nuevoPuesto === 2) !== areaEsSubdireccion) area = ''
+                else if (nuevoPuesto === 2 && subdireccionOcupada(area)) area = ''
+            }
+
+            if (nuevoPuesto === 3 && area && departamentoTieneJefe(area)) {
+                setPuestoError(`${nombreArea(area)} ya cuenta con un jefe de departamento.`)
+                setForm((current) => ({ ...current, puesto: '', area, id_jefe: '' }))
+                return
+            }
+
+            setPuestoError(null)
+            setForm((current) => ({ ...current, puesto: value, area, id_jefe: '' }))
+            return
+        }
+
+        if (field === 'area') {
+            if (puestoSeleccionado === 3 && departamentoTieneJefe(value)) {
+                setPuestoError(`${nombreArea(value)} ya cuenta con un jefe de departamento. Selecciona otro puesto o departamento.`)
+                setForm((current) => ({ ...current, puesto: '', area: value, id_jefe: '' }))
+                return
+            }
+            setPuestoError(null)
+            setForm((current) => ({ ...current, area: value, id_jefe: '' }))
+            return
+        }
+
+        setForm((current) => ({ ...current, [field]: value }))
     }
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -130,6 +182,8 @@ function RegistrarScreen() {
                 kind: 'error',
                 text: puestoSeleccionado === 1
                     ? 'Ya existe un director activo.'
+                    : puestoSeleccionado === 3
+                        ? 'El departamento seleccionado ya cuenta con un jefe.'
                     : subdirectoresActivos >= 2
                         ? 'Ya están ocupadas las dos plazas de subdirector.'
                         : 'Ya existe un subdirector activo en esta subdirección.',
@@ -161,6 +215,7 @@ function RegistrarScreen() {
 
             setNotice({ kind: 'success', text: result.message ?? 'Usuario registrado con éxito.' })
             setForm({ ...initialForm })
+            setPuestoError(null)
             try {
                 setOpciones(await authService.ObtenerOpcionesRegistro())
             } catch (error) {
@@ -326,39 +381,58 @@ function RegistrarScreen() {
                                     name="puesto"
                                     value={form.puesto}
                                     onChange={(event) => updateField('puesto', event.target.value)}
+                                    aria-invalid={puestoError ? true : undefined}
+                                    aria-describedby={puestoError ? 'registro-puesto-error' : undefined}
+                                    disabled={loadingOptions}
                                     required
                                 >
                                     <option value="" disabled>Selecciona un puesto</option>
-                                    <option value="1">Director</option>
-                                    <option value="2">Subdirector</option>
-                                    <option value="3">Jefe de departamento</option>
+                                    <option value="1" disabled={hayDirectorActivo}>
+                                        Director{hayDirectorActivo ? ' (ocupado)' : ''}
+                                    </option>
+                                    <option value="2" disabled={subdirectorBloqueado}>
+                                        Subdirector{subdirectorBloqueado ? ' (ocupado)' : ''}
+                                    </option>
+                                    <option value="3" disabled={jefeBloqueado}>
+                                        Jefe de departamento{jefeBloqueado ? ' (todos ocupados)' : ''}
+                                    </option>
                                     <option value="4">Trabajador de departamento</option>
                                 </select>
+                                {puestoError && (
+                                    <span id="registro-puesto-error" className="registro-field-error" role="alert">
+                                        {puestoError}
+                                    </span>
+                                )}
                             </div>
 
-                            {form.puesto && puestoSeleccionado !== 1 && (
-                                <div className="registro-field">
-                                    <label htmlFor="registro-area">Área <span aria-hidden="true">*</span></label>
-                                    <select
-                                        id="registro-area"
-                                        name="area"
-                                        value={form.area}
-                                        onChange={(event) => updateField('area', event.target.value)}
-                                        required
-                                        disabled={!form.puesto || loadingOptions}
-                                    >
-                                        <option value="" disabled>Selecciona un área</option>
-                                        {areasDisponibles.map((area) => (
-                                            <option key={area.id_area} value={area.id_area}>{area.nombre}</option>
-                                        ))}
-                                    </select>
-                                    {form.puesto && areasDisponibles.length === 0 && (
-                                        <span className="registro-field-help">
-                                            No hay áreas disponibles para este puesto. Verifica la jerarquía de áreas.
-                                        </span>
-                                    )}
-                                </div>
-                            )}
+                            <div className="registro-field">
+                                <label htmlFor="registro-area">
+                                    {puestoSeleccionado === 2 ? 'Subdirección' : 'Departamento'}
+                                    {puestoSeleccionado !== 1 && <span aria-hidden="true"> *</span>}
+                                </label>
+                                <select
+                                    id="registro-area"
+                                    name="area"
+                                    value={form.area}
+                                    onChange={(event) => updateField('area', event.target.value)}
+                                    required={puestoSeleccionado !== 1}
+                                    disabled={loadingOptions || puestoSeleccionado === 1}
+                                >
+                                    <option value="" disabled>
+                                        {puestoSeleccionado === 1
+                                            ? 'El director no tiene área asignada'
+                                            : puestoSeleccionado === 2 ? 'Selecciona una subdirección' : 'Selecciona un departamento'}
+                                    </option>
+                                    {areasDisponibles.map((area) => (
+                                        <option key={area.id_area} value={area.id_area}>{area.nombre}</option>
+                                    ))}
+                                </select>
+                                {!loadingOptions && puestoSeleccionado !== 1 && areasDisponibles.length === 0 && (
+                                    <span className="registro-field-help">
+                                        No hay áreas disponibles para este puesto. Verifica la jerarquía de áreas.
+                                    </span>
+                                )}
+                            </div>
 
                             {form.puesto && puestoSeleccionado !== 1 && (
                                 <div className="registro-field">
@@ -390,6 +464,8 @@ function RegistrarScreen() {
                                 <p className="registro-field-help registro-field-wide">
                                     {puestoSeleccionado === 1
                                         ? 'El puesto de director ya está ocupado por un usuario activo.'
+                                        : puestoSeleccionado === 3
+                                            ? 'El departamento seleccionado ya cuenta con un jefe.'
                                         : subdirectoresActivos >= 2
                                             ? 'Las dos plazas de subdirector ya están ocupadas.'
                                             : 'El puesto de subdirector ya está ocupado en esta subdirección.'}

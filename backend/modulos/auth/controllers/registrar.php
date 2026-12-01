@@ -163,17 +163,37 @@ function register($pdo, $input): void
             }
         } else {
             $area_departamento = $pdo->prepare(
-                'SELECT id_area, id_subdireccion FROM areas
-                 WHERE id_area = :area AND id_subdireccion IS NOT NULL'
+                "SELECT id_area, id_subdireccion FROM areas
+                 WHERE id_area = :area
+                   AND (id_subdireccion IS NOT NULL OR UPPER(nombre) NOT LIKE 'SUBDIRECCION%')"
             );
             $area_departamento->execute(['area' => $area]);
             $departamento = $area_departamento->fetch();
             if (!$departamento) {
-                registration_error($pdo, 400, "Selecciona un departamento vinculado a una subdirección");
+                registration_error($pdo, 400, "Selecciona un departamento válido");
+            }
+
+            if ($puesto === 3) {
+                $consulta_jefe_depto = $pdo->prepare(
+                    "SELECT COUNT(*) FROM personal
+                     WHERE puesto = 3 AND area = :area AND activo = '1'"
+                );
+                $consulta_jefe_depto->execute(['area' => $area]);
+                if ((int) $consulta_jefe_depto->fetchColumn() >= 1) {
+                    registration_error($pdo, 409, "El departamento seleccionado ya cuenta con un jefe");
+                }
             }
         }
 
         if ($puesto === 2) {
+            $jefe_valido = $pdo->prepare(
+                "SELECT id_personal FROM personal
+                 WHERE id_personal = :id_jefe AND puesto = 1
+                   AND area IS NULL AND activo = '1'"
+            );
+            $jefe_valido->execute(['id_jefe' => $id_jefe]);
+        } elseif ($puesto === 3 && $departamento['id_subdireccion'] === null) {
+            // Departamento que depende directamente de la dirección: su jefe es el director.
             $jefe_valido = $pdo->prepare(
                 "SELECT id_personal FROM personal
                  WHERE id_personal = :id_jefe AND puesto = 1

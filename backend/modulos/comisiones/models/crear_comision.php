@@ -32,11 +32,13 @@ function crear_comision($pdo,$input){
     }
 
     $consulta_area = $pdo->prepare(
-        'SELECT id_area FROM areas WHERE id_area = :id_area'
+        "SELECT id_area FROM areas
+         WHERE id_area = :id_area
+           AND (id_subdireccion IS NOT NULL OR UPPER(nombre) NOT LIKE 'SUBDIRECCION%')"
         );
     $consulta_area->execute(['id_area' => $id_area]);
     if (!$consulta_area->fetchColumn()) {
-        throw new InvalidArgumentException('El área indicada no existe');
+        throw new InvalidArgumentException('El área indicada no existe o no es un departamento');
     }
 
     $fecha = date('Y-m-d');
