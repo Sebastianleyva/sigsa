@@ -103,6 +103,11 @@ export default function HomeScreen() {
               Registrar usuario <span aria-hidden="true">→</span>
             </button>
           )}
+          {esJefe && (
+            <button type="button" onClick={() => navigate('/baja-personal')}>
+              Dar de baja personal <span aria-hidden="true">→</span>
+            </button>
+          )}
         </section>
 
         <footer className="home-footer">

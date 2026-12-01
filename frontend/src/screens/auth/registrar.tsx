@@ -9,6 +9,7 @@ type RegisterForm = {
     apellido_p: string,
     apellido_m: string,
     telefono: string,
+    cisco: string,
     rfc: string,
     curp: string,
     correo: string,
@@ -29,6 +30,7 @@ const initialForm: RegisterForm = {
     apellido_p: '',
     apellido_m: '',
     telefono: '',
+    cisco: '',
     rfc: '',
     curp: '',
     correo: '',
@@ -147,6 +149,7 @@ function RegistrarScreen() {
                 apellido_p: form.apellido_p.trim(),
                 apellido_m: form.apellido_m.trim(),
                 telefono: form.telefono.trim(),
+                cisco: form.cisco.trim() || null,
                 rfc: form.rfc.trim(),
                 curp: form.curp.trim(),
                 correo: form.correo.trim(),
@@ -258,6 +261,20 @@ function RegistrarScreen() {
                                     autoComplete="tel"
                                     maxLength={12}
                                     required
+                                />
+                            </div>
+
+                            <div className="registro-field">
+                                <label htmlFor="registro-cisco">Cisco (extensión)</label>
+                                <input
+                                    id="registro-cisco"
+                                    name="cisco"
+                                    inputMode="numeric"
+                                    value={form.cisco}
+                                    onChange={(event) => updateField('cisco', event.target.value.replace(/\D/g, ''))}
+                                    autoComplete="off"
+                                    maxLength={5}
+                                    placeholder="Opcional"
                                 />
                             </div>
 

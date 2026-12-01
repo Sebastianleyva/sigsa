@@ -12,6 +12,7 @@ import Ver_Salidas_En_Curso from './screens/salidas/ver_salidas_en_curso.tsx'
 import VerHistorial from './screens/salidas/ver_historial.tsx'
 import RegistrarScreen from './screens/auth/registrar.tsx'
 import CambiarContrasenaScreen from './screens/auth/cambiar_contrasena.tsx'
+import BajaPersonalScreen from './screens/auth/baja_personal.tsx'
 import MantenimientoHome, { MantenimientoDestino } from './screens/mantenimiento/mantenimiento_home.tsx'
 import CalendarioMantenimiento from './screens/mantenimiento/calendario_mantenimiento.tsx'
 import ServiciosMantenimiento from './screens/mantenimiento/servicios_mantenimiento.tsx'
@@ -89,6 +90,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/salidas/historial-general" element={<VerHistorial />} />
         <Route path="/registrarse" element={<RegistrarScreen />} />
         <Route path="/cambiar-contrasena" element={<CambiarContrasenaScreen />} />
+        <Route path="/baja-personal" element={<BajaPersonalScreen />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

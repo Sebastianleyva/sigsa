@@ -42,6 +42,40 @@ export const authService = {
       throw new Error("No se pudo conectar con el servidor.");
     }
   },
+  async VerPersonalBaja() {
+    try {
+      const response = await api.get("/auth/controllers/baja_personal.php");
+      return response.data;
+    } catch (error) {
+      if (error.response && error.response.data) {
+        throw new Error(
+          error.response.data.ERROR ||
+            error.response.data.error ||
+            "No fue posible cargar el personal.",
+        );
+      }
+      throw new Error("No se pudo conectar con el servidor.");
+    }
+  },
+  async DarDeBajaPersonal(id_personal) {
+    try {
+      const response = await api.patch("/auth/controllers/baja_personal.php", {
+        id_personal,
+      });
+      return response.data;
+    } catch (error) {
+      if (error.response && error.response.data) {
+        const err = new Error(
+          error.response.data.ERROR ||
+            error.response.data.error ||
+            "No fue posible dar de baja al personal.",
+        );
+        err.pendientes = error.response.data.pendientes ?? [];
+        throw err;
+      }
+      throw new Error("No se pudo conectar con el servidor.");
+    }
+  },
   async login(userData) {
     try {
       // Error: el servicio intentaba guardar la respuesta del backend sin validar la

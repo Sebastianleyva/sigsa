@@ -3,6 +3,7 @@ export type RegisterUserData = {
   apellido_p: string
   apellido_m: string
   telefono: string
+  cisco: string | null
   rfc: string
   curp: string
   correo: string
@@ -37,6 +38,21 @@ export type OpcionesRegistroResponse = {
     area: number | null
   }[]
 }
+
+export type PersonalBaja = {
+  id_personal: number
+  nombre: string
+  apellido_p: string
+  apellido_m: string
+  correo: string
+  cisco: string | null
+  puesto: number
+  puesto_nombre: string | null
+  area_nombre: string | null
+  pendientes: string[]
+}
+
+export type BajaPersonalError = Error & { pendientes?: string[] }
 
 export type LoginCredencials = {
   correo : string,
@@ -214,6 +230,8 @@ export type VerHistorialResponse = {
 export const authService: {
   register(userData: RegisterUserData): Promise<RegisterResponse>
     ObtenerOpcionesRegistro(): Promise<OpcionesRegistroResponse>
+    VerPersonalBaja(): Promise<PersonalBaja[]>
+    DarDeBajaPersonal(id_personal: number): Promise<{ message: string }>
     login(userData: LoginCredencials): Promise<LoginResponse>
     CambiarContrasena(datos: CambiarContrasenaData): Promise<CambiarContrasenaResponse>
     CrearSalida(solicitud: CrearSalidaData): Promise<CrearSalidaResponse>

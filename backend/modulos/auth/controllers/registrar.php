@@ -79,6 +79,16 @@ function register($pdo, $input): void
             registration_error($pdo, 400, "El campo {$field} excede la longitud permitida");
         }
     }
+    $cisco_raw = $input['cisco'] ?? null;
+    if ($cisco_raw !== null && !is_string($cisco_raw) && !is_int($cisco_raw)) {
+        registration_error($pdo, 400, "El cisco no es válido");
+    }
+    $cisco = $cisco_raw === null ? '' : trim((string) $cisco_raw);
+    if ($cisco !== '' && !preg_match('/^\d{1,5}$/', $cisco)) {
+        registration_error($pdo, 400, "El cisco debe contener solo números (máximo 5 dígitos)");
+    }
+    $cisco = $cisco === '' ? null : $cisco;
+
     if (!filter_var(trim($input['correo']), FILTER_VALIDATE_EMAIL)) {
         registration_error($pdo, 400, "El correo electrónico no es válido");
     }
@@ -195,9 +205,9 @@ function register($pdo, $input): void
 
         $query = $pdo->prepare(
             "INSERT INTO personal
-             (rfc, curp, nombre, apellido_p, apellido_m, correo, telefono, puesto, area, id_jefe, activo, contrasena)
+             (rfc, curp, nombre, apellido_p, apellido_m, correo, telefono, cisco, puesto, area, id_jefe, activo, contrasena)
              VALUES
-             (:rfc, :curp, :nombre, :apellido_p, :apellido_m, :correo, :telefono, :puesto, :area, :id_jefe, '1', :contrasena)"
+             (:rfc, :curp, :nombre, :apellido_p, :apellido_m, :correo, :telefono, :cisco, :puesto, :area, :id_jefe, '1', :contrasena)"
         );
         $query->execute([
             'rfc' => trim($input['rfc']),
@@ -207,6 +217,7 @@ function register($pdo, $input): void
             'apellido_m' => trim($input['apellido_m']),
             'correo' => trim($input['correo']),
             'telefono' => trim($input['telefono']),
+            'cisco' => $cisco,
             'puesto' => $puesto,
             'area' => $area,
             'id_jefe' => $id_jefe,
