@@ -64,6 +64,8 @@ La plataforma reemplaza formatos en papel y hojas de cálculo dispersas con un f
 | Solicitud de salida | Registro de salidas médicas, personales o por cita, con motivo y destino. |
 | Autorización jerárquica | El jefe inmediato acepta o rechaza; el subdirector actúa como respaldo cuando se solicita. |
 | Seguimiento en curso | Control de hora de salida, hora estimada de regreso y cálculo automático del adeudo de tiempo. |
+| Cierre por recepción | El personal con permiso de recepción da seguimiento y cierra las salidas en curso de toda la dirección. |
+| Registro de cierre | Cada salida conserva quién la autorizó y quién la cerró, ya sea un mando o recepción. |
 | Justificantes | Registro de entrega de justificantes y detección de entregas a destiempo. |
 | Historiales | Historial personal del mes en curso e historial general por mes para los mandos, exportable a Excel. |
 
@@ -93,6 +95,7 @@ La plataforma reemplaza formatos en papel y hojas de cálculo dispersas con un f
 | Funcionalidad | Descripción |
 |---|---|
 | Registro de usuarios | Alta de personal por los mandos, con control de plazas: un director, dos subdirecciones y un jefe por departamento. |
+| Permisos especiales | El director y los subdirectores pueden otorgar el permiso de recepción al registrar a un usuario. |
 | Baja de personal | Baja lógica del personal subordinado, condicionada a que no tenga salidas, comisiones ni trámites pendientes. |
 | Seguridad de la cuenta | Cambio de contraseña por parte del propio usuario. |
 
@@ -108,6 +111,14 @@ El acceso y las autorizaciones se determinan por el **puesto** y el **área** de
 | **Subdirector** | Gestiona los departamentos de su subdirección y respalda autorizaciones de salidas. |
 | **Jefe de departamento** | Autoriza y gestiona al personal de su departamento. |
 | **Personal de departamento** | Genera solicitudes, participa en comisiones y reporta incidencias. |
+
+### Permisos complementarios
+
+Además del puesto, algunas funciones se habilitan con permisos independientes de la jerarquía:
+
+| Permiso | Alcance |
+|---|---|
+| **Recepción** | Ver las salidas en curso de toda la dirección y cerrarlas, excepto las propias. No autoriza ni rechaza solicitudes. Lo otorga el director o un subdirector, y la persona conserva su puesto y departamento. |
 
 > Algunas funciones especializadas, como la operación de mantenimiento, también dependen del área de adscripción.
 
