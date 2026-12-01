@@ -37,6 +37,8 @@ function ver_historial_personal( $pdo,  $usuario){
         FROM salidas
         WHERE id_personal = :id_personal
         AND estado = :estado
+        AND fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\')
+        AND fecha < DATE_FORMAT(CURDATE(), \'%Y-%m-01\') + INTERVAL 1 MONTH
         ORDER BY fecha DESC, id_salida DESC'
     );
     $sql->execute([

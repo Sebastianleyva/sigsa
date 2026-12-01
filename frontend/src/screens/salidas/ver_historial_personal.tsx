@@ -42,6 +42,7 @@ export default function Ver_Historial_Personal() {
     const [salidas, setSalidas] = useState<Salida[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const mesActual = new Date().toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
 
     useEffect(() => {
         async function fetchSalidas() {
@@ -80,7 +81,7 @@ export default function Ver_Historial_Personal() {
                 <div className="historial-personal-heading">
                     <span className="historial-personal-eyebrow">HISTORIAL · SIGSA</span>
                     <h1>Mis salidas</h1>
-                    <p>Consulta el registro de tus salidas finalizadas y revisa sus detalles.</p>
+                    <p>Consulta tus salidas finalizadas de {mesActual} y revisa sus detalles.</p>
                 </div>
 
                 {loading ? (
@@ -93,7 +94,7 @@ export default function Ver_Historial_Personal() {
                     <div className="historial-personal-empty">
                         <span className="historial-personal-empty-icon" aria-hidden="true">✓</span>
                         <h2>No hay salidas registradas</h2>
-                        <p>Aún no tienes salidas finalizadas en tu historial personal.</p>
+                        <p>Aún no tienes salidas finalizadas en {mesActual}.</p>
                     </div>
                 ) : (
                     <div className="historial-personal-list">
