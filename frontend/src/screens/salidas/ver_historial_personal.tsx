@@ -43,6 +43,10 @@ export default function Ver_Historial_Personal() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const mesActual = new Date().toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+    const usuario = authService.getUsuarioActual();
+    const nombrePersonal = usuario
+        ? [usuario.nombre, usuario.apellido_p, usuario.apellido_m].filter(Boolean).join(' ')
+        : '';
 
     useEffect(() => {
         async function fetchSalidas() {
@@ -80,7 +84,7 @@ export default function Ver_Historial_Personal() {
             <section className="historial-personal-content">
                 <div className="historial-personal-heading">
                     <span className="historial-personal-eyebrow">HISTORIAL · SIGSA</span>
-                    <h1>Mis salidas</h1>
+                    <h1>Estas son tus salidas del mes{nombrePersonal ? ` ${nombrePersonal}` : ''}</h1>
                     <p>Consulta tus salidas finalizadas de {mesActual} y revisa sus detalles.</p>
                 </div>
 
@@ -103,7 +107,6 @@ export default function Ver_Historial_Personal() {
                                 <div className="historial-personal-card-header">
                                     <div>
                                         <span className="historial-personal-card-kicker">Solicitud</span>
-                                        <h2>{salida.tipo_salida}</h2>
                                     </div>
                                     <span className="historial-personal-card-number">#{salida.numero_salidas}</span>
                                 </div>
