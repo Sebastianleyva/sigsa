@@ -124,7 +124,7 @@ function crear_solicitud_viaticos($pdo, array $input, int $id_personal_registra)
         }
 
         $consulta_comision = $pdo->prepare(
-            'SELECT estado, tipo_comision
+            'SELECT estado, tipo_comision, fecha_inicio, fecha_final
              FROM comisiones
              WHERE id_comision = :id_comision
              FOR UPDATE'
@@ -140,6 +140,12 @@ function crear_solicitud_viaticos($pdo, array $input, int $id_personal_registra)
         ) {
             throw new SolicitudViaticosConflictException(
                 'La solicitud de viáticos solo puede registrarse para una comisión foránea pendiente',
+            );
+        }
+        // Sin periodo la comisión quedaría PROGRAMADA sin poder iniciarse nunca
+        if (empty($comision['fecha_inicio']) || empty($comision['fecha_final'])) {
+            throw new SolicitudViaticosConflictException(
+                'La comisión foránea no tiene fecha de inicio y fecha final registradas',
             );
         }
 

@@ -23,7 +23,6 @@ type DatosUnidadAdministrativa = {
   cisco: string
   programa: string
   rubro: string
-  codigo_contable: string
 }
 
 type RenglonViaticos = {
@@ -44,7 +43,6 @@ const datosUnidadIniciales: DatosUnidadAdministrativa = {
   cisco: '',
   programa: '',
   rubro: '',
-  codigo_contable: '',
 }
 
 function formatearDias(valor: string): string {
@@ -70,6 +68,7 @@ export default function CrearSolicitudViaticos() {
     && Number.isInteger(idPersonal) && idPersonal > 0
   const [comisionado, setComisionado] = useState<ComisionadoSolicitudViaticos | null>(null)
   const [puesto, setPuesto] = useState('')
+  const [claveCobro, setClaveCobro] = useState('')
   const [datosEmergencia, setDatosEmergencia] = useState(datosEmergenciaIniciales)
   const [datosUnidad, setDatosUnidad] = useState(datosUnidadIniciales)
   const [observaciones, setObservaciones] = useState('')
@@ -100,7 +99,6 @@ export default function CrearSolicitudViaticos() {
             cisco: resultado.registrante.cisco,
             programa: '',
             rubro: '',
-            codigo_contable: '',
           })
         }
       })
@@ -254,7 +252,7 @@ export default function CrearSolicitudViaticos() {
         contacto_emergencia_nombre: datosEmergencia.contacto_emergencia_nombre.trim(),
         contacto_emergencia_numero: datosEmergencia.contacto_emergencia_numero.trim(),
         programa: datosUnidad.programa.trim(),
-        clave_cobro: datosUnidad.codigo_contable.trim(),
+        clave_cobro: claveCobro.trim(),
         observaciones: observaciones.trim(),
         renglones: renglonesViaticos.map((renglon) => ({
           id_codigo_contable_comision: Number(renglon.id_codigo_contable_comision),
@@ -372,6 +370,15 @@ export default function CrearSolicitudViaticos() {
                   />
                 </label>
                 <label>
+                  Clave de cobro
+                  <input
+                    value={claveCobro}
+                    maxLength={15}
+                    required
+                    onChange={(event) => setClaveCobro(event.target.value)}
+                  />
+                </label>
+                <label>
                   CURP
                   <input value={comisionado.curp} readOnly />
                 </label>
@@ -462,15 +469,6 @@ export default function CrearSolicitudViaticos() {
                   <input
                     value={datosUnidad.rubro}
                     onChange={(event) => actualizarDatoUnidad('rubro', event.target.value)}
-                  />
-                </label>
-                <label>
-                  Código contable
-                  <input
-                    value={datosUnidad.codigo_contable}
-                    maxLength={15}
-                    required
-                    onChange={(event) => actualizarDatoUnidad('codigo_contable', event.target.value)}
                   />
                 </label>
               </div>

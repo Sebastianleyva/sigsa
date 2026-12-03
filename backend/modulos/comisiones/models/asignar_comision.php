@@ -50,6 +50,12 @@ function asignar_comision($pdo, $input, int $puesto, ?int $area): array {
         if (!in_array($comision['tipo_comision'], ['URBANA', 'FORANEA'], true)) {
             throw new InvalidArgumentException('El tipo de comisión no es válido');
         }
+        if (
+            $comision['tipo_comision'] === 'FORANEA'
+            && (empty($comision['fecha_inicio']) || empty($comision['fecha_final']))
+        ) {
+            throw new InvalidArgumentException('La comisión foránea no tiene fecha de inicio y fecha final registradas');
+        }
 
         $placeholders = [];
         $parametros_personal = ['area' => (int) $comision['id_area']];

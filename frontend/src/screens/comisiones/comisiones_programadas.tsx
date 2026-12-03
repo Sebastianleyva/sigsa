@@ -5,7 +5,8 @@ import { consultarComisionesProgramadas, iniciarComision } from '../../services/
 import type { ComisionProgramada } from '../../services/comisiones_services'
 import './styles/comisiones_operacion.css'
 
-function formatearFecha(fecha: string) {
+function formatearFecha(fecha: string | null) {
+  if (!fecha) return 'fecha por definir'
   const [anio, mes, dia] = fecha.split('-')
   return anio && mes && dia ? `${dia}/${mes}/${anio}` : fecha
 }
@@ -103,9 +104,13 @@ export default function ComisionesProgramadas() {
               <article className="comisiones-operacion-card" key={comision.id_comision}>
                 <div className="comisiones-operacion-card-header">
                   <span>COMISIÓN #{comision.id_comision} · {comision.estado}</span>
-                  <time dateTime={comision.fecha_inicio}>
-                    Del {formatearFecha(comision.fecha_inicio)} al {formatearFecha(comision.fecha_final)}
-                  </time>
+                  {comision.fecha_inicio && comision.fecha_final ? (
+                    <time dateTime={comision.fecha_inicio}>
+                      Del {formatearFecha(comision.fecha_inicio)} al {formatearFecha(comision.fecha_final)}
+                    </time>
+                  ) : (
+                    <span>Fechas por definir</span>
+                  )}
                 </div>
                 <h2>{comision.institucion_solicita}</h2>
                 <dl>
@@ -132,7 +137,9 @@ export default function ComisionesProgramadas() {
                 </div>
                 {!comision.puede_iniciar && (
                   <p className="comisiones-operacion-card-hint" id={`inicio-${comision.id_comision}-hint`}>
-                    Disponible a partir del {formatearFecha(comision.fecha_inicio)}.
+                    {comision.fecha_inicio
+                      ? `Disponible a partir del ${formatearFecha(comision.fecha_inicio)}.`
+                      : 'Esta comisión no tiene fecha de inicio registrada, por lo que no se puede iniciar.'}
                   </p>
                 )}
                 <button

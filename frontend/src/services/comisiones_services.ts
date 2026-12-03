@@ -101,8 +101,8 @@ export type ComisionEnCurso = ComisionPendiente & {
 }
 
 export type ComisionProgramada = ComisionPendiente & {
-  fecha_inicio: string
-  fecha_final: string
+  fecha_inicio: string | null
+  fecha_final: string | null
   area_nombre: string
   comisionados: PersonalComision[]
   puede_iniciar: boolean

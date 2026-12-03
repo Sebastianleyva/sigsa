@@ -150,6 +150,20 @@ try {
         ? $periodo_escrito($solicitud['fecha_inicio'], $solicitud['fecha_final'])
         : $periodo_escrito($solicitud['fecha_comision'], null);
     $dinero = static fn ($valor): string => '$' . number_format((float) ($valor ?? 0), 2, '.', ',');
+    // Días en fracción, igual que en el formulario: 0.5 → "1/2", 2.5 → "2 1/2"
+    $formatear_dias = static function ($valor): string {
+        $dias = (float) $valor;
+        $medios = (int) round($dias * 2);
+        if ($medios < 1) {
+            return '';
+        }
+        $enteros = intdiv($medios, 2);
+        $fraccion = $medios % 2 === 1 ? '1/2' : '';
+        if ($enteros === 0) {
+            return $fraccion;
+        }
+        return $fraccion !== '' ? $enteros . ' ' . $fraccion : (string) $enteros;
+    };
     $total = array_sum(array_map(static fn (array $renglon): float => (float) $renglon['importe'], $renglones));
 
     // Contacto de emergencia combinado (nombre y teléfono)
@@ -189,7 +203,7 @@ try {
             if (!empty($renglon['tipo_comprobacion'])) {
                 $concepto .= ' (' . $escape($renglon['tipo_comprobacion']) . ')';
             }
-            $dias = $renglon['num_dias'] !== null ? $escape($renglon['num_dias']) : '';
+            $dias = $renglon['num_dias'] !== null ? $escape($formatear_dias($renglon['num_dias'])) : '';
             $cuota = $renglon['cuota_diaria'] !== null ? $escape($dinero($renglon['cuota_diaria'])) : '';
             $importe = $escape($dinero($renglon['importe']));
         }

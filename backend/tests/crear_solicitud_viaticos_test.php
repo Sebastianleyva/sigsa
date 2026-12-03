@@ -66,6 +66,8 @@ final class SolicitudViaticosPdoFalso {
             return ['filas' => [[
                 'estado' => $this->estado,
                 'tipo_comision' => $this->tipo_comision,
+                'fecha_inicio' => $this->fecha_inicio,
+                'fecha_final' => $this->fecha_final,
             ]], 'afectadas' => 0];
         }
         if (str_contains($sql, 'SELECT p.puesto')) {
@@ -194,6 +196,16 @@ try {
     comprobar_solicitud_viaticos($pdo->solicitudes === [], 'Una comisión urbana no debe recibir una solicitud de viáticos.');
 }
 $pdo->tipo_comision = 'FORANEA';
+
+$pdo->fecha_inicio = null;
+try {
+    crear_solicitud_viaticos($pdo, $entrada, 10);
+    throw new RuntimeException('Una comisión foránea sin periodo no debe recibir solicitudes de viáticos.');
+} catch (SolicitudViaticosConflictException) {
+    comprobar_solicitud_viaticos(!$pdo->transaccion_activa, 'La comisión sin periodo debe revertir la transacción.');
+    comprobar_solicitud_viaticos($pdo->solicitudes === [], 'La comisión sin periodo no debe guardar solicitudes.');
+}
+$pdo->fecha_inicio = '2026-12-01';
 
 $primera = crear_solicitud_viaticos($pdo, $entrada, 10);
 comprobar_solicitud_viaticos(
